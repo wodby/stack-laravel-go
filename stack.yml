@@ -1,0 +1,69 @@
+name: laravel-go
+icon: laravel
+docs: https://wodby.com/docs/2.0/stacks/catalog/laravel-go/
+title: Laravel Go
+category: frameworks
+# A variant of the Laravel stack: the catalog suggests Laravel, Laravel Go and Laravel Rust to each other.
+variantOf: laravel
+variant: Go
+variantDescription: >-
+  Choose this to write your Laravel application in Go with Laravel Go: the same Laravel conventions, compiled to a single Go binary with its goroutines and standard library. It runs with PostgreSQL.
+
+services:
+- name: go
+  title: Laravel Go
+  service: laravel-go
+  required: true
+  main: true
+  derivatives:
+  - name: queue
+    service: laravel-go-queue
+  - name: scheduler
+    service: laravel-go-scheduler
+  links:
+  - name: db
+    service: postgres
+  - name: redis
+    service: valkey
+  - name: otel
+    service: otel-collector
+
+# The application keeps its sessions, cache and, without Valkey, its queue in the database. Cloud
+# PostgreSQL can replace it: link db to cloud-postgres instead.
+- name: postgres
+  title: PostgreSQL
+  service: postgres
+  volumes:
+  - name: data
+    size: 10
+
+# Queued jobs go to Valkey when it is enabled. Queue data must not be evicted.
+- name: valkey
+  title: Valkey
+  service: valkey
+  disabled: true
+  env:
+  - name: VALKEY_MAXMEMORY_POLICY
+    value: noeviction
+
+- name: cloud-postgres
+  title: Cloud PostgreSQL
+  service: cloud-postgres
+  disabled: true
+
+- name: gotenberg
+  required: false
+  disabled: true
+  title: Gotenberg
+  service: gotenberg
+
+- name: otel-collector
+  title: OpenTelemetry Collector
+  service: opentelemetry-collector
+  disabled: true
+  # The application sends telemetry to the Collector inside the environment only.
+  endpoints:
+  - name: otlp
+    ports:
+    - name: otlp-http
+      private: true
